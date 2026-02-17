@@ -1,0 +1,111 @@
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local player = Players.LocalPlayer
+
+local LuckEnabled = false
+local Connection
+
+-- Luck Potionスパム関数 (Exchange & Use)
+local function SpamLuckPotion()
+    -- Exchange_Request (Luck Potion取得)
+    pcall(function()
+        ReplicatedStorage.RemoteEvent:FireServer("Exchange_Request", {})
+    end)
+    
+    -- UsePotion_Request (Luck Potion使用 ID:1=2xLuck? 調整可)
+    pcall(function()
+        ReplicatedStorage.RemoteEvent:FireServer("UsePotion_Request", {1, 1})
+    end)
+end
+
+-- GUI作成 (ドラッグ可・シンプル)
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "Luck100xGui"
+ScreenGui.Parent = game.CoreGui
+ScreenGui.ResetOnSpawn = false
+
+local Frame = Instance.new("Frame")
+Frame.Size = UDim2.new(0, 220, 0, 120)
+Frame.Position = UDim2.new(0.5, -110, 0.1, 0)
+Frame.BackgroundColor3 = Color3.fromRGB(25, 25, 35)
+Frame.BorderSizePixel = 2
+Frame.BorderColor3 = Color3.fromRGB(255, 100, 100)
+Frame.Parent = ScreenGui
+
+local Title = Instance.new("TextLabel")
+Title.Size = UDim2.new(1, 0, 0, 40)
+Title.BackgroundTransparency = 1
+Title.Text = "🍀 Blox Fruits 運100x 🍀"
+Title.TextColor3 = Color3.fromRGB(255, 255, 255)
+Title.Font = Enum.Font.GothamBold
+Title.TextSize = 18
+Title.Parent = Frame
+
+local ToggleBtn = Instance.new("TextButton")
+ToggleBtn.Size = UDim2.new(0.85, 0, 0, 50)
+ToggleBtn.Position = UDim2.new(0.075, 0, 0.45, 0)
+ToggleBtn.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+ToggleBtn.Text = "OFF (クリックでON)"
+ToggleBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+ToggleBtn.Font = Enum.Font.GothamBold
+ToggleBtn.TextSize = 20
+ToggleBtn.Parent = Frame
+
+local Status = Instance.new("TextLabel")
+Status.Size = UDim2.new(1, 0, 0, 25)
+Status.Position = UDim2.new(0, 0, 0.95, 0)
+Status.BackgroundTransparency = 1
+Status.Text = "準備完了 | BAN注意"
+Status.TextColor3 = Color3.fromRGB(200, 200, 200)
+Status.Font = Enum.Font.Gotham
+Status.TextSize = 14
+Status.Parent = Frame
+
+-- ドラッグ機能
+local dragging = false
+Frame.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+        dragging = true
+        local delta = input.Position
+        input.Changed:Connect(function()
+            if input.UserInputType == Enum.UserInputType.MouseMovement then
+                local pos = UDim2.new(0, input.Position.X - delta.X, 0, input.Position.Y - delta.Y)
+                Frame.Position = pos
+            end
+        end)
+    end
+end)
+game:GetService("UserInputService").InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+        dragging = false
+    end
+end)
+
+-- トグル処理
+ToggleBtn.MouseButton1Click:Connect(function()
+    LuckEnabled = not LuckEnabled
+    
+    if LuckEnabled then
+        ToggleBtn.Text = "ON (運100x 稼働中!)"
+        ToggleBtn.BackgroundColor3 = Color3.fromRGB(50, 200, 50)
+        Status.Text = "Luck Potionスパム中 | Mythical狙え!"
+        
+        -- スパム開始 (超高速・サーバー負荷注意)
+        Connection = RunService.Heartbeat:Connect(function()
+            SpamLuckPotion()
+        end)
+    else
+        ToggleBtn.Text = "OFF (クリックでON)"
+        ToggleBtn.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+        Status.Text = "停止 | 次回Rollで効果持続?"
+        
+        if Connection then
+            Connection:Disconnect()
+            Connection = nil
+        end
+    end
+end)
+
+print("🍀 Blox Fruits ガチャ運100x GUI ロード完了! 🍀")
+print("ボタン押してON → Party/DeathKing GachaでLuck爆上げ → Mythical連チャン!")
